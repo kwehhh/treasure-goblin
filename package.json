@@ -1,7 +1,7 @@
 {
   "name": "@unfocused/treasure-goblin",
   "description": "You get utilities for days!",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0-alpha.1",
   "main": "dist/treasure-goblin.js",
   "types": "dist/types/export.d.ts",
   "exports": {
@@ -24,7 +24,8 @@
     "dist",
     "docs",
     "src/export.ts",
-    "src/util"
+    "src/util",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "npm run test && npm run build-lib",
