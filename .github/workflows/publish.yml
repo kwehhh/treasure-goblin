@@ -1,0 +1,75 @@
+#
+# Publish @nurvus/treasure to the public npm registry on every push to master
+# that changes the package (see `paths`). Same method as @nurvus/ui.
+#
+# VERSION: package.json holds the BASE version (0.1.0-alpha.1 → base 0.1.0);
+#   this job sets 0.1.0-alpha.<run_number + 1> in its own checkout only, then
+#   publishes. The +1 skips alpha.1, which was published by hand.
+#
+# AUTH: npm Trusted Publishing (OIDC). No stored token, no one-time code.
+#   npmjs.com → @nurvus/treasure → Settings → Trusted Publisher → GitHub
+#   Actions: kwehhh / treasure-goblin / publish.yml. Needs `id-token: write`
+#   and npm >= 11.5.1. package.json `repository.url` must name this repo.
+#
+# DIST-TAGS: each version publishes under `alpha`, then `latest` moves to it,
+#   so a bare `npm install @nurvus/treasure` gets the newest one.
+#
+name: Publish to npm
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'src/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'webpack.config.js'
+      - 'tsconfig*.json'
+  # Manual run from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Use latest npm (trusted publishing needs >= 11.5.1)
+        run: npm install -g npm@latest
+
+      # `prepare` runs the tests and builds dist/ here.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify build output
+        run: test -f dist/treasure-goblin.js && test -f dist/treasure-goblin.mjs
+
+      - name: Set the version from the run number
+        run: |
+          BASE=$(node -p "require('./package.json').version.split('-')[0]")
+          VERSION="$BASE-alpha.$((GITHUB_RUN_NUMBER + 1))"
+          npm version "$VERSION" --no-git-tag-version
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Publishing @nurvus/treasure@$VERSION"
+
+      - name: Publish to npm under the alpha tag (with provenance)
+        run: npm publish --access public --tag alpha --provenance
+
+      - name: Point the latest tag at it too (until a stable 1.0)
+        run: npm dist-tag add "@nurvus/treasure@$VERSION" latest
