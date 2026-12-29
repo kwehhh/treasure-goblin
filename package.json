@@ -64,13 +64,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/UnfocusedDrive/treasure-goblin.git"
+    "url": "git+https://github.com/kwehhh/treasure-goblin.git"
   },
   "keywords": [],
   "author": "John Yagiz",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/UnfocusedDrive/treasure-goblin/issues"
+    "url": "https://github.com/kwehhh/treasure-goblin/issues"
   },
-  "homepage": "https://github.com/UnfocusedDrive/treasure-goblin#readme"
+  "homepage": "https://github.com/kwehhh/treasure-goblin#readme"
 }
