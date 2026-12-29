@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treasure Goblin · Resize a box · Try it</title>
+<!--
+  A page to try "Resize a box" (src/util/rect-resize.ts, docs/resize-a-box.md) by hand.
+  One file, nothing to install: it loads the built bundle next door (../dist/treasure-goblin.js).
+  Open it with `npm run playground`, or build once (`npm run build`) and open this file in a browser.
+-->
+<style>
+  :root {
+    --ink: #1c2330;
+    --soft: #5a6577;
+    --line: #d5dae3;
+    --page: #f5f6f9;
+    --card: #ffffff;
+    --blue: #1f5fd0;
+    --blue-soft: #e4edfc;
+    --warm: #9a5b00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 13px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--soft); }
+  p { margin: 0; }
+  .lead { color: var(--soft); margin-bottom: 16px; max-width: 70ch; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) {
+    body { padding: 12px; }
+    .layout { grid-template-columns: minmax(0, 1fr); }
+  }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .card + .card { margin-top: 12px; }
+
+  .readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 12px; min-height: 32px; }
+  .readout strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .readout .where { color: var(--soft); font-variant-numeric: tabular-nums; }
+  .readout .held { color: var(--warm); font-weight: 600; }
+
+  .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background-color: #fbfcfe;
+    background-image: linear-gradient(to right, #e9edf3 1px, transparent 1px), linear-gradient(to bottom, #e9edf3 1px, transparent 1px);
+    touch-action: none;
+  }
+  .was { position: absolute; border: 1px dashed #9aa5b8; pointer-events: none; display: none; }
+  .box { position: absolute; background: var(--blue-soft); border: 2px solid var(--blue); }
+  .box-label {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: var(--blue); font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; overflow: hidden;
+  }
+  .handle {
+    position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; padding: 0;
+    background: #fff; border: 2px solid var(--blue); border-radius: 3px; touch-action: none;
+  }
+  .handle::after { content: ""; position: absolute; inset: -10px; } /* a bigger place to press */
+  .handle:focus-visible { outline: 3px solid #f0a800; outline-offset: 2px; }
+  .handle.is-held { background: var(--blue); }
+  .handle[data-handle="n"], .handle[data-handle="s"] { cursor: ns-resize; }
+  .handle[data-handle="e"], .handle[data-handle="w"] { cursor: ew-resize; }
+  .handle[data-handle="ne"], .handle[data-handle="sw"] { cursor: nesw-resize; }
+  .handle[data-handle="nw"], .handle[data-handle="se"] { cursor: nwse-resize; }
+  .hint { color: var(--soft); font-size: 13px; margin-top: 8px; }
+  kbd {
+    font: 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 5px; border: 1px solid var(--line);
+    border-bottom-width: 2px; border-radius: 4px; background: #fff; color: var(--ink);
+  }
+
+  fieldset { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+  fieldset:last-child { margin-bottom: 0; }
+  legend { padding: 0; font-weight: 600; margin-bottom: 4px; }
+  .note { color: var(--soft); font-size: 13px; margin-bottom: 8px; }
+  label.pick { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
+  label.pick input { margin: 3px 0 0; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .field label { display: block; font-size: 13px; color: var(--soft); margin-bottom: 4px; }
+  input[type="number"] {
+    width: 100%; padding: 8px; font: inherit; color: var(--ink); background: #fff; border: 1px solid #b9c1ce; border-radius: 6px;
+  }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  button.btn {
+    font: inherit; font-weight: 600; padding: 8px 12px; color: var(--ink); background: #fff; border: 1px solid #b9c1ce; border-radius: 6px; cursor: pointer;
+  }
+  button.btn:hover { background: #f0f3f8; }
+  button.btn[aria-pressed="true"] { color: #fff; background: var(--blue); border-color: var(--blue); }
+  button.btn:focus-visible, input:focus-visible { outline: 3px solid #f0a800; outline-offset: 2px; }
+  pre {
+    margin: 0; padding: 12px; overflow: auto; background: #f3f5f9; border: 1px solid var(--line); border-radius: 6px;
+    font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; word-break: break-word;
+  }
+  .missing { display: none; border-color: #c9302c; color: #8a1f1c; margin-bottom: 16px; }
+</style>
+</head>
+<body>
+  <h1>Resize a box · try it</h1>
+  <p class="lead">Drag any of the eight handles and watch the numbers. The switches are the rules apps do differently: flip them and drag again. This page only draws the box; every number comes from Treasure Goblin's <code>resizeRect</code>.</p>
+
+  <div class="card missing" id="missing" role="alert">The bundle is not built yet. Run <code>npm run build</code> in the treasure-goblin folder, then reload this page.</div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <div class="readout" id="readout" aria-live="polite">
+          <strong id="size">1000 × 750</strong>
+          <span class="where" id="where"></span>
+          <span id="kept"></span>
+          <span class="held" id="held"></span>
+        </div>
+        <div class="stage" id="stage">
+          <div class="was" id="was"></div>
+          <div class="box" id="box">
+            <div class="box-label" id="box-label"></div>
+          </div>
+        </div>
+        <p class="hint">Pointer: drag a handle, with or without <kbd>Shift</kbd>. Keyboard: <kbd>Tab</kbd> to a handle, then the arrow keys move it 10 at a time, <kbd>Shift</kbd> + arrow 50, and <kbd>Alt</kbd> + arrow does what Shift does for the pointer. One square of the grid is 100.</p>
+      </div>
+
+      <div class="card">
+        <h2>What the app asked, and the answer</h2>
+        <pre id="call" aria-label="The last call to resizeRect and its answer"></pre>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <h2>Start from an app</h2>
+        <div class="buttons">
+          <button class="btn" type="button" id="preset-wordme" aria-pressed="false">WordMe.sh</button>
+          <button class="btn" type="button" id="preset-imageslicer" aria-pressed="false">Image Slicer</button>
+          <button class="btn" type="button" id="reset">Reset box</button>
+        </div>
+        <p class="hint">WordMe.sh is the drawing's paper. Image Slicer is a picture layer.</p>
+      </div>
+
+      <div class="card">
+        <h2>The rules</h2>
+
+        <fieldset>
+          <legend>What Shift means</legend>
+          <label class="pick"><input type="radio" name="shiftMeans" value="keeps"> <span>Shift keeps the proportions</span></label>
+          <label class="pick"><input type="radio" name="shiftMeans" value="frees"> <span>Proportions are kept, Shift frees them</span></label>
+          <label class="pick"><input type="checkbox" id="shiftLock"> <span>Act as if Shift is held (for a touch screen)</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Which way a corner goes</legend>
+          <p class="note">Only matters while the proportions are kept</p>
+          <label class="pick"><input type="radio" name="cornerRule" value="further-moved"> <span>The side moved further leads</span></label>
+          <label class="pick"><input type="radio" name="cornerRule" value="larger-box"> <span>The larger box wins</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Side handles</legend>
+          <label class="pick"><input type="checkbox" id="sidesKeepRatio"> <span>Sides keep the proportions too</span></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>Limits</legend>
+          <p class="note">Leave the largest empty for no limit</p>
+          <div class="pair">
+            <div class="field"><label for="min">Smallest side</label><input type="number" id="min" min="1" step="1" inputmode="numeric"></div>
+            <div class="field"><label for="max">Largest side</label><input type="number" id="max" min="1" step="1" inputmode="numeric" placeholder="none"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Grid and numbers</legend>
+          <div class="pair">
+            <div class="field"><label for="snap">Snap grid</label><input type="number" id="snap" min="0" step="1" inputmode="numeric" placeholder="off"></div>
+          </div>
+          <label class="pick"><input type="checkbox" id="whole"> <span>Whole numbers</span></label>
+        </fieldset>
+      </div>
+    </div>
+  </div>
+
+<script src="../dist/treasure-goblin.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var goblin = window['treasure-goblin'];
+  if (!goblin || typeof goblin.resizeRect !== 'function') {
+    document.getElementById('missing').style.display = 'block';
+    return;
+  }
+
+  // what the stage shows: 3200 by 2400 units, so a 2500 box fits
+  var WORLD_WIDTH = 3200;
+  var HOME = { x: 400, y: 300, width: 1000, height: 750 };
+  var HANDLES = [
+    { id: 'nw', name: 'Top left corner', fx: 0, fy: 0 },
+    { id: 'n', name: 'Top side', fx: 0.5, fy: 0 },
+    { id: 'ne', name: 'Top right corner', fx: 1, fy: 0 },
+    { id: 'e', name: 'Right side', fx: 1, fy: 0.5 },
+    { id: 'se', name: 'Bottom right corner', fx: 1, fy: 1 },
+    { id: 's', name: 'Bottom side', fx: 0.5, fy: 1 },
+    { id: 'sw', name: 'Bottom left corner', fx: 0, fy: 1 },
+    { id: 'w', name: 'Left side', fx: 0, fy: 0.5 }
+  ];
+  var PRESETS = {
+    wordme: { shiftMeans: 'keeps', cornerRule: 'further-moved', sidesKeepRatio: true, min: 100, max: 2500, snap: 0, whole: true },
+    imageslicer: { shiftMeans: 'frees', cornerRule: 'larger-box', sidesKeepRatio: false, min: 8, max: null, snap: 0, whole: true }
+  };
+
+  var el = function (id) { return document.getElementById(id); };
+  var stage = el('stage');
+  var boxEl = el('box');
+  var wasEl = el('was');
+
+  var rules = copy(PRESETS.wordme);
+  var rect = copy(HOME);
+  var drag = null; // { handle, start, fromX, fromY, dx, dy, shiftKey }
+  var last = null; // the last call, for the "what the app asked" card
+
+  function copy(o) { var out = {}; for (var k in o) out[k] = o[k]; return out; }
+  function scale() { return stage.clientWidth / WORLD_WIDTH; }
+  function show(n) { return String(Math.round(n * 100) / 100); }
+
+  // ---- the one place the sums are asked for ------------------------------------------------------------------
+  function options(shiftKey) {
+    var o = { shiftMeans: rules.shiftMeans, shiftKey: shiftKey, cornerRule: rules.cornerRule, sidesKeepRatio: rules.sidesKeepRatio, min: rules.min };
+    if (rules.max) o.max = rules.max;
+    if (rules.snap) o.snap = rules.snap;
+    if (!rules.whole) o.whole = false;
+    return o;
+  }
+  function ask(start, handle, dx, dy, shiftKey) {
+    var o = options(shiftKey);
+    var answer = goblin.resizeRect(start, handle, dx, dy, o);
+    last = { start: start, handle: handle, dx: dx, dy: dy, options: o, answer: answer };
+    rect = answer.rect;
+    paint(answer);
+  }
+
+  // ---- drawing -----------------------------------------------------------------------------------------------
+  function place(node, r) {
+    var s = scale();
+    node.style.left = r.x * s + 'px';
+    node.style.top = r.y * s + 'px';
+    node.style.width = r.width * s + 'px';
+    node.style.height = r.height * s + 'px';
+  }
+  function heldWords(held) {
+    var words = [];
+    if (held.width) words.push((held.width === 'max' ? 'largest' : 'smallest') + ' width reached');
+    if (held.height) words.push((held.height === 'max' ? 'largest' : 'smallest') + ' height reached');
+    return words.join(' · ');
+  }
+  function paint(answer) {
+    var s = scale();
+    stage.style.backgroundSize = 100 * s + 'px ' + 100 * s + 'px';
+    stage.dataset.scale = String(s);
+    place(boxEl, rect);
+    // the border is drawn inside the box, so the handles sit on its edge
+    HANDLES.forEach(function (h) {
+      var node = boxEl.querySelector('[data-handle="' + h.id + '"]');
+      node.style.left = h.fx * rect.width * s - 2 + 'px';
+      node.style.top = h.fy * rect.height * s - 2 + 'px';
+      node.classList.toggle('is-held', Boolean(drag && drag.handle === h.id));
+    });
+    if (drag) { wasEl.style.display = 'block'; place(wasEl, drag.start); } else { wasEl.style.display = 'none'; }
+
+    var size = show(rect.width) + ' × ' + show(rect.height);
+    el('size').textContent = size;
+    el('box-label').textContent = size;
+    el('where').textContent = '· left ' + show(rect.x) + ', top ' + show(rect.y);
+    el('kept').textContent = answer && answer.keptRatio ? '· proportions kept' : '';
+    var held = answer ? heldWords(answer.held) : '';
+    el('held').textContent = held ? '· ' + held : '';
+    el('readout').dataset.text = size + (answer && answer.keptRatio ? ' · proportions kept' : '') + (held ? ' · ' + held : '');
+    paintCall();
+  }
+  function literal(o) {
+    return '{ ' + Object.keys(o).map(function (k) {
+      var v = o[k];
+      return k + ': ' + (typeof v === 'string' ? "'" + v + "'" : v && typeof v === 'object' ? literal(v) : show0(v));
+    }).join(', ') + ' }';
+  }
+  function show0(v) { return typeof v === 'number' ? show(v) : String(v); }
+  function paintCall() {
+    if (!last) {
+      el('call').textContent = 'Nothing yet: drag a handle\n\nresizeRect(start, handle, dx, dy, ' + literal(options(false)) + ')';
+      return;
+    }
+    el('call').textContent =
+      'resizeRect(\n' +
+      '  ' + literal(last.start) + ',   // the box when the handle was pressed\n' +
+      "  '" + last.handle + "', " + show(last.dx) + ', ' + show(last.dy) + ',   // the handle, and how far it has gone\n' +
+      '  ' + literal(last.options) + '\n' +
+      ')\n\n' +
+      'rect      ' + literal(last.answer.rect) + '\n' +
+      'held      ' + (Object.keys(last.answer.held).length ? literal(last.answer.held) : '{ }') + '\n' +
+      'keptRatio ' + last.answer.keptRatio;
+  }
+
+  // ---- the handles: pointer and keys --------------------------------------------------------------------------
+  HANDLES.forEach(function (h) {
+    var node = document.createElement('button');
+    node.type = 'button';
+    node.className = 'handle';
+    node.dataset.handle = h.id;
+    node.setAttribute('aria-label', h.name + ' handle');
+    node.title = h.name;
+    boxEl.appendChild(node);
+
+    node.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      node.focus();
+      try { node.setPointerCapture(e.pointerId); } catch (err) { /* a pointer the browser no longer has */ }
+      drag = { handle: h.id, start: copy(rect), fromX: e.clientX, fromY: e.clientY, dx: 0, dy: 0, shiftKey: e.shiftKey, pointerId: e.pointerId };
+      ask(drag.start, drag.handle, 0, 0, shiftHeld(drag.shiftKey));
+    });
+    node.addEventListener('pointermove', function (e) {
+      if (!drag || drag.handle !== h.id || e.pointerId !== drag.pointerId) return;
+      var s = scale();
+      drag.dx = (e.clientX - drag.fromX) / s;
+      drag.dy = (e.clientY - drag.fromY) / s;
+      drag.shiftKey = e.shiftKey;
+      // always from the box as it was when pressed, and the whole distance since
+      ask(drag.start, drag.handle, drag.dx, drag.dy, shiftHeld(drag.shiftKey));
+    });
+    var end = function (e) {
+      if (!drag || drag.handle !== h.id || e.pointerId !== drag.pointerId) return;
+      drag = null;
+      paint(last && last.answer);
+    };
+    node.addEventListener('pointerup', end);
+    node.addEventListener('pointercancel', end);
+
+    node.addEventListener('keydown', function (e) {
+      var step = goblin.resizeKeyStep(h.id, e.key, { big: e.shiftKey });
+      if (!step) return;
+      e.preventDefault();
+      // Alt is the keyboard's Shift: it keeps or frees the proportions, as the rule above says
+      ask(copy(rect), h.id, step.dx, step.dy, shiftHeld(e.altKey));
+    });
+  });
+  function shiftHeld(key) { return Boolean(key) || el('shiftLock').checked; }
+
+  // Shift pressed or let go in the middle of a drag: ask again with the same move
+  var onShift = function (e) {
+    if (!drag || e.key !== 'Shift') return;
+    drag.shiftKey = e.type === 'keydown';
+    ask(drag.start, drag.handle, drag.dx, drag.dy, shiftHeld(drag.shiftKey));
+  };
+  window.addEventListener('keydown', onShift);
+  window.addEventListener('keyup', onShift);
+  window.addEventListener('resize', function () { paint(last && last.answer); });
+
+  // ---- the switches ------------------------------------------------------------------------------------------
+  function number(id) {
+    var n = parseFloat(el(id).value);
+    return isFinite(n) && n > 0 ? n : null;
+  }
+  function readRules() {
+    rules.shiftMeans = document.querySelector('input[name="shiftMeans"]:checked').value;
+    rules.cornerRule = document.querySelector('input[name="cornerRule"]:checked').value;
+    rules.sidesKeepRatio = el('sidesKeepRatio').checked;
+    rules.min = number('min') || 1;
+    rules.max = number('max');
+    rules.snap = number('snap') || 0;
+    rules.whole = el('whole').checked;
+    markPreset();
+    paintCall();
+  }
+  function writeRules() {
+    document.querySelector('input[name="shiftMeans"][value="' + rules.shiftMeans + '"]').checked = true;
+    document.querySelector('input[name="cornerRule"][value="' + rules.cornerRule + '"]').checked = true;
+    el('sidesKeepRatio').checked = rules.sidesKeepRatio;
+    el('min').value = rules.min;
+    el('max').value = rules.max || '';
+    el('snap').value = rules.snap || '';
+    el('whole').checked = rules.whole;
+    markPreset();
+  }
+  function markPreset() {
+    Object.keys(PRESETS).forEach(function (name) {
+      var p = PRESETS[name];
+      var same = Object.keys(p).every(function (k) { return (p[k] || 0) === (rules[k] || 0); });
+      el('preset-' + name).setAttribute('aria-pressed', same ? 'true' : 'false');
+    });
+  }
+  function usePreset(name) {
+    rules = copy(PRESETS[name]);
+    writeRules();
+    reset();
+  }
+  function reset() {
+    rect = copy(HOME);
+    drag = null;
+    last = null;
+    paint(null);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.card input'), function (input) {
+    input.addEventListener('change', readRules);
+    input.addEventListener('input', readRules);
+  });
+  el('preset-wordme').addEventListener('click', function () { usePreset('wordme'); });
+  el('preset-imageslicer').addEventListener('click', function () { usePreset('imageslicer'); });
+  el('reset').addEventListener('click', reset);
+
+  writeRules();
+  reset();
+})();
+</script>
+</body>
+</html>

@@ -13,12 +13,20 @@ Each page says what the tool does in plain words first, with an everyday example
 | Rainbow text | Give it some text and it says what colour each letter is right now, so a rainbow travels along the word. | Respawn | [docs/rainbow-text.md](docs/rainbow-text.md) |
 | Small helpers | One-line tools: names with dashes, "px" on a number, a list cut into pieces, yes-or-no checks. | Respawn | [docs/small-helpers.md](docs/small-helpers.md) |
 
+## Try it
+
+There is one page to play with: a box you drag by its handles, with a switch for each rule and a button for each app's settings ("WordMe.sh", "Image Slicer"). The numbers on it come straight from the tool.
+
+- On this Mac: `npm run playground` builds the bundle and opens [playground/index.html](playground/index.html) in the browser.
+- It is a single file with nothing to install. It is not part of the npm package.
+
 ## For programmers
 
 ```bash
 npm install   # also runs the tests and builds dist/treasure-goblin.js
 npm test      # the tests only
 npm run build # the tests, then the bundle and its types
+npm run playground # the bundle, then the try-it page in the browser (macOS `open`)
 ```
 
 - Tested on Node 22 and Node 26.

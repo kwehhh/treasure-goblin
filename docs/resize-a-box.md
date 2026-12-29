@@ -5,6 +5,7 @@
 It only does sums. It draws nothing and listens to no mouse: the app does that, then asks this for the numbers.
 
 - File: `src/util/rect-resize.ts`
+- Try it: `npm run playground` opens a page where you drag a box and flip each rule below (`playground/index.html`).
 - Used by: nothing yet. It was lifted from **WordMe.sh** (the drawing's paper) and it can do what **Image Slicer** does today (picture layers, groups of slices). Each app keeps its own rules by setting the options below.
 
 ## The picture

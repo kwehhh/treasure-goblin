@@ -30,6 +30,7 @@
     "build": "npm run test && npm run build-lib",
     "build-lib": "webpack --mode=production --config webpack.lib.config.js && npm run build-types",
     "build-types": "tsc -p tsconfig.types.json && node scripts/build-esm.js",
+    "playground": "npm run build-lib && open playground/index.html",
     "prepare": "npm run build",
     "test": "ts-mocha -p tsconfig.json",
     "watch": "webpack --watch"
