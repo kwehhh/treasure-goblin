@@ -45,7 +45,7 @@ export type {
   KeyStepOptions
 } from './util/rect-resize';
 
-/** Everything in the box, as one object: what `import goblin from '@unfocused/treasure-goblin'` gives. */
+/** Everything in the box, as one object: what `import goblin from '@nurvus/treasure'` gives. */
 export type TreasureGoblin = typeof goblin;
 
 // The bundle hands out this one object as the whole package (webpack.lib.config.js, `export: 'default'`), so

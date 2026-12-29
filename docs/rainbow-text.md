@@ -42,7 +42,7 @@ All optional.
 ## For programmers
 
 ```js
-import goblin from '@unfocused/treasure-goblin'
+import goblin from '@nurvus/treasure'
 
 const engine = goblin.createRainbowTextEngine({ text: 'GOBLIN', intervalSpeed: 150 })
 

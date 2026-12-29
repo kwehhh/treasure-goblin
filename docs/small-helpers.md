@@ -51,7 +51,7 @@ Fixed in 0.1.0-alpha.1 (each has tests in `test/test.js`):
 ## For programmers
 
 ```js
-import goblin from '@unfocused/treasure-goblin'
+import goblin from '@nurvus/treasure'
 
 goblin.camel2Kebab('pizzaTime') // 'pizza-time'
 goblin.splitToChunksRight('1234567', 3) // ['1', '234', '567']

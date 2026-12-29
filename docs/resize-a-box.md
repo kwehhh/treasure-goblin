@@ -106,7 +106,7 @@ Example: the right handle, Right arrow, big step, proportions kept: 1000 × 750 
 ## For programmers
 
 ```ts
-import { resizeRect, resizeKeyStep, keepsRatio, handleDelta } from '@unfocused/treasure-goblin'
+import { resizeRect, resizeKeyStep, keepsRatio, handleDelta } from '@nurvus/treasure'
 
 // start: the box when the handle was pressed. dx, dy: how far the handle has gone since.
 const { rect, held, keptRatio } = resizeRect(start, 'se', dx, dy, {

@@ -31,6 +31,6 @@ npm run playground # the bundle, then the try-it page in the browser (macOS `ope
 
 - Tested on Node 22 and Node 26.
 - One bundle, `dist/treasure-goblin.js` (UMD), which is the default export itself: one object with every tool on it. `require()`, `import goblin from` and a `<script>` tag (`window['treasure-goblin']`) all give that object.
-- The box-resize and rainbow-text functions are also exported by name (`import { resizeRect } from '@unfocused/treasure-goblin'`), in Node and through a bundler.
+- The box-resize and rainbow-text functions are also exported by name (`import { resizeRect } from '@nurvus/treasure'`), in Node and through a bundler.
 - TypeScript types come with the package (`dist/types/`, made from the source by `npm run build`): the default export, the named functions, and types such as `ResizeRect`, `ResizeOptions`, `ResizeResult`, `RainbowTextEngine` and `TreasureGoblin`.
 - Adding a tool: the code in `src/util/`, its tests in `test/`, its export in `src/export.ts`, and a plain-words page in `docs/` linked from the table above.
