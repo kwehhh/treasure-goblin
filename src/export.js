@@ -1,5 +1,14 @@
 import util from './util/common';
 
+import { createRainbowTextEngine, generateRainbowColors, toHsl } from './util/rainbow-text';
+
+// Attach to default util export so CommonJS/UMD consumers can access it safely.
+util.createRainbowTextEngine = createRainbowTextEngine;
+util.generateRainbowColors = generateRainbowColors;
+util.toHsl = toHsl;
+
+export { createRainbowTextEngine, generateRainbowColors, toHsl };
+
 import {
   resizeRect,
   resizeRectFree,
