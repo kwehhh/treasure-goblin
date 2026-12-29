@@ -11,13 +11,15 @@ module.exports = merge(commonConfig, {
   devServer: {
     contentBase: './dist',
   },
-  entry: './src/export.js',
+  entry: './src/export.ts',
   output: {
     path: path.resolve(__dirname, 'dist'),
     filename: 'treasure-goblin.js',
     library: {
       name: 'treasure-goblin',
       type: 'umd',
+      // the package IS the default export (one object with every tool on it), however it is imported
+      export: 'default',
       umdNamedDefine: true
     },
     // Resolution for 'self' used in nodeJS ENV

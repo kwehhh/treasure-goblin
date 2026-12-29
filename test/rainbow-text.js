@@ -1,6 +1,6 @@
 const expect = require("chai").expect;
 const { createRainbowTextEngine, generateRainbowColors, toHsl } = require("../src/util/rainbow-text.ts");
-const exported = require("../src/export.js");
+const exported = require("../src/export.ts");
 
 describe('rainbow-text', function () {
   it('toHsl: a colour as text, in whole numbers', () => {

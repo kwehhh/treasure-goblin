@@ -8,7 +8,7 @@ const {
   isCornerHandle,
   resizeKeyStep
 } = require("../src/util/rect-resize.ts");
-const exported = require("../src/export.js");
+const exported = require("../src/export.ts");
 
 const box = (x, y, width, height) => ({ x, y, width, height });
 

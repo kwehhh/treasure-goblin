@@ -8,14 +8,36 @@ export type RainbowTextOptions = {
   hueOffset?: number;
 };
 
-export function toHsl(h: number, s: number, l: number) {
+/** The colour settings on their own, for `generateRainbowColors`. */
+export type RainbowColorOptions = { saturation?: number; lightness?: number; hueOffset?: number };
+
+/** What the app hands to `start`: it is given a function that says the colour of letter `index` right now. */
+export type RainbowPaint = (colorAtIndex: (index: number) => string) => void;
+
+/** What `createRainbowTextEngine` gives back. */
+export type RainbowTextEngine = {
+  /** The text, one letter an entry. */
+  chars: string[];
+  /** The colours, one a letter. */
+  palette: string[];
+  /** The tick, in thousandths of a second. */
+  intervalSpeed: number;
+  /** The colour of letter `index` right now. */
+  getColorAt: (index: number) => string;
+  /** Moves every letter on by one colour; gives the tick number. */
+  nextTick: () => number;
+  /** Paints at once and on every tick; gives back a function that stops it. */
+  start: (apply: RainbowPaint) => () => void;
+};
+
+export function toHsl(h: number, s: number, l: number): string {
   return `hsl(${Math.round(h)} ${Math.round(s)}% ${Math.round(l)}%)`;
 }
 
 export function generateRainbowColors(
   count: number,
-  options: { saturation?: number; lightness?: number; hueOffset?: number } = {}
-) {
+  options: RainbowColorOptions = {}
+): string[] {
   const safeCount = Math.max(1, Number(count) || 1);
   const s = typeof options.saturation === 'number' ? options.saturation : 100;
   const l = typeof options.lightness === 'number' ? options.lightness : 50;
@@ -32,7 +54,7 @@ export function generateRainbowColors(
  * Consumers provide `paint(colorsByIndex)` to apply colors however they want
  * (DOM spans, canvas, terminal, etc).
  */
-export function createRainbowTextEngine(options: RainbowTextOptions = {}) {
+export function createRainbowTextEngine(options: RainbowTextOptions = {}): RainbowTextEngine {
   const {
     text = '',
     intervalSpeed = DEFAULT_INTERVAL_SPEED,
@@ -58,9 +80,9 @@ export function createRainbowTextEngine(options: RainbowTextOptions = {}) {
     return tick;
   };
 
-  const paint = (apply: (colorAtIndex: (index: number) => string) => void) => apply(getColorAt);
+  const paint = (apply: RainbowPaint) => apply(getColorAt);
 
-  const start = (apply: (colorAtIndex: (index: number) => string) => void) => {
+  const start = (apply: RainbowPaint) => {
     // initial
     paint(apply);
     const id = setInterval(() => {

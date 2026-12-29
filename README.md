@@ -18,9 +18,11 @@ Each page says what the tool does in plain words first, with an everyday example
 ```bash
 npm install   # also runs the tests and builds dist/treasure-goblin.js
 npm test      # the tests only
-npm run build # the tests, then the bundle
+npm run build # the tests, then the bundle and its types
 ```
 
 - Tested on Node 22 and Node 26.
-- One bundle, `dist/treasure-goblin.js` (UMD). Every tool is on the default export, and the box-resize and rainbow-text functions are also exported by name.
-- Adding a tool: the code in `src/util/`, its tests in `test/`, its export in `src/export.js`, and a plain-words page in `docs/` linked from the table above.
+- One bundle, `dist/treasure-goblin.js` (UMD), which is the default export itself: one object with every tool on it. `require()`, `import goblin from` and a `<script>` tag (`window['treasure-goblin']`) all give that object.
+- The box-resize and rainbow-text functions are also exported by name (`import { resizeRect } from '@unfocused/treasure-goblin'`), in Node and through a bundler.
+- TypeScript types come with the package (`dist/types/`, made from the source by `npm run build`): the default export, the named functions, and types such as `ResizeRect`, `ResizeOptions`, `ResizeResult`, `RainbowTextEngine` and `TreasureGoblin`.
+- Adding a tool: the code in `src/util/`, its tests in `test/`, its export in `src/export.ts`, and a plain-words page in `docs/` linked from the table above.

@@ -5,7 +5,7 @@ export default {
    * @param {string} str - input string
    * @returns {string} converted to kebab-case.
    */
-   camel2Kebab(str) {
+   camel2Kebab(str: string): string {
     // a capital letter is one that has a small form: a digit or a sign does not
     return str.split('').map(s => s !== s.toLowerCase() ? `-${s.toLowerCase()}` : s).join('')
    },
@@ -15,10 +15,10 @@ export default {
    * @param {number} chunkSize - chunk input by every n size
    * @returns {array} of chunks from source input
    */
-  splitToChunks: (arr, chunkSize) => {
-    const chunks = [];
+  splitToChunks: <T extends string | any[]>(arr: T, chunkSize: number): T[] => {
+    const chunks: T[] = [];
     for (let i = 0; i < arr.length; i+=chunkSize) {
-      chunks.push(arr.slice(i, i + chunkSize));
+      chunks.push(arr.slice(i, i + chunkSize) as T);
     }
     return chunks;
   },
@@ -28,11 +28,11 @@ export default {
    * @param {number} chunkSize - chunk input by every n size
    * @returns {array} of chunks from source input
    */
-  splitToChunksRight: (arr, chunkSize) => {
-    const chunks = [];
+  splitToChunksRight: <T extends string | any[]>(arr: T, chunkSize: number): T[] => {
+    const chunks: T[] = [];
     for (let i = arr.length; i > 0; i-=chunkSize) {
       // chunks.push(arr.slice(i, i + chunkSize));
-      chunks.unshift(arr.slice(Math.max(0, i - chunkSize), i));
+      chunks.unshift(arr.slice(Math.max(0, i - chunkSize), i) as T);
       // console.log('splitToChunksRight', i - chunkSize, i, arr[i]);
     }
 
@@ -47,7 +47,7 @@ export default {
    * @param {array} arr - values to pick from, in order of preference
    * @returns {string} the first usable value as text, or '' when there is none.
    */
-  getLabel: arr => {
+  getLabel: (arr: ArrayLike<any> | null | undefined): string => {
     if (!arr || typeof arr.length !== 'number') {
       return '';
     }
@@ -65,19 +65,19 @@ export default {
    * @param {*} element - value to check
    * @returns {boolean} true if element or document
    */
-  isElement(element) {
+  isElement(element: any): boolean {
     if (typeof Element !== 'undefined' && element instanceof Element) {
       return true;
     }
     return typeof HTMLDocument !== 'undefined' && element instanceof HTMLDocument;
   },
-  getStyleName(name) {
+  getStyleName(name: string): string {
     if (name.charAt(0) === '-') {
       return name;
     }
     return this.camel2Kebab(name);
   },
-  isNode: val => {
+  isNode: (val: any): boolean => {
     return typeof val === 'object' ? Boolean(val && val.nodeType === 1) : false;
   },
   /**
@@ -85,24 +85,24 @@ export default {
    * @param {*} value - value to check
    * @returns {boolean} true if number
    */
-  isNumber: value => typeof value === 'number',
-  isPxImpliedValue(value, key) {
+  isNumber: (value: any): value is number => typeof value === 'number',
+  isPxImpliedValue(value: any, key: string): boolean {
     if (this.isNumber(value) && (key !== 'opacity' && key !== 'zIndex')) {
       return true;
     }
 
     return false;
   },
-  num2Str: val => `${parseInt(val, 10)}`,
-  toPx: num => `${num}px`,
-  toStr: val => `${val}`,
+  num2Str: (val: string | number): string => `${parseInt(val as string, 10)}`,
+  toPx: (num: number | string): string => `${num}px`,
+  toStr: (val: any): string => `${val}`,
   /**
    * Trim leading zeroes from number string. Only the whole part is trimmed, and one zero is kept when that is all
    * there is: 0001 -> 1, 000 -> 0, 007.050 -> 7.050, 0.05 -> 0.05, -007 -> -7.
    * @param {string} string - number string
    * @returns {string} of trimmed leading zeroes
    */
-  trimLeadingZeroes: string => {
+  trimLeadingZeroes: (string: string): string => {
     return `${string}`.replace(/^(-?)0+(?=\d)/, '$1');
   }
 };
