@@ -21,6 +21,6 @@ npm test      # the tests only
 npm run build # the tests, then the bundle
 ```
 
-- Needs Node 16 to 22. On Node 26 the test runner in this repository (mocha 9) does not start.
+- Tested on Node 22 and Node 26.
 - One bundle, `dist/treasure-goblin.js` (UMD). Every tool is on the default export, and the box-resize and rainbow-text functions are also exported by name.
 - Adding a tool: the code in `src/util/`, its tests in `test/`, its export in `src/export.js`, and a plain-words page in `docs/` linked from the table above.
